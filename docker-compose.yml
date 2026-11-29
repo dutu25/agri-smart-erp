@@ -1,0 +1,60 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agri_local
+    volumes:
+      - ./database/local_sharding_schema.sql:/docker-entrypoint-initdb.d/init.sql
+  
+  auth-ekyc-service:
+    build:
+      context: .
+      dockerfile: ./services/auth-ekyc-service/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - JWT_SECRET=super-secret-key-12345
+      - LOCAL_DB_ENCRYPTION_KEY=0123456789abcdef0123456789abcdef
+      - DB_CONNECTION_STRING=postgres://postgres:postgres@postgres:5432/agri_local?sslmode=disable
+    depends_on:
+      - postgres
+
+  agri-core-service:
+    build:
+      context: .
+      dockerfile: ./services/agri-core-service/Dockerfile
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+
+  finance-service:
+    build:
+      context: .
+      dockerfile: ./services/finance-service/Dockerfile
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+    environment:
+      - JWT_SECRET=super-secret-key-12345
+      - DB_CONNECTION_STRING=postgres://postgres:postgres@postgres:5432/agri_local?sslmode=disable
+
+  hr-service:
+    build:
+      context: .
+      dockerfile: ./services/hr-service/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - JWT_SECRET=super-secret-key-12345
+      - DB_CONNECTION_STRING=postgres://postgres:postgres@postgres:5432/agri_local?sslmode=disable
+    depends_on:
+      - postgres
+
+
